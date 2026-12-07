@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Patriarch Music</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Work+Sans:wght@300;400;500;600&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  /* Layout: white logo banner on top, purple label site beneath. Slideshow hero, then artist cards, each artist on its own page view. */
+  :root{
+    --purple-950:#1c1128;
+    --purple-900:#241531;
+    --purple-800:#37234a;
+    --purple-700:#4a3060;
+    --purple-600:#6b4e82;
+    --stone:#a8a6a0;
+    --stone-light:#cbc9c3;
+    --gold:#c7a45c;
+    --gold-soft:#e2c98a;
+    --gold-line:rgba(199,164,92,0.18);
+    --gold-line-strong:rgba(199,164,92,0.35);
+    --ivory:#f3eee6;
+    --ivory-dim:#d9d2c6;
+    --banner:#ffffff;
+    --gutter:max(16px, 6vw);
+    --font-display:'Cormorant Garamond', Georgia, serif;
+    --font-body:'Work Sans', system-ui, sans-serif;
+    --font-script:'Sacramento', cursive;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;}
+
+  body{
+    background:var(--purple-950);
+    color:var(--ivory);
+    font-family:var(--font-body);
+    font-size:16px;
+    font-weight:300;
+    line-height:1.6;
+    overflow-x:hidden;
+  }
+  /* paints the phone's top safe-area strip in the banner color */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0 0 auto;
+    height:env(safe-area-inset-top, 0px);
+    background:var(--banner);
+    z-index:200;
+  }
+
+  h1,h2,h3{
+    font-family:var(--font-display);
+    font-weight:500;
+    letter-spacing:0.02em;
+    margin:0;
+    text-wrap:balance;
+  }
+  p{margin:0;}
+  .script{font-family:var(--font-script); color:var(--gold-soft); font-weight:400;}
+  a{color:inherit; text-decoration:none;}
+  button{font:inherit; color:inherit;}
+  :focus-visible{outline:2px solid var(--gold-soft); outline-offset:3px;}
+
+  /* ---------- Banner + menu ---------- */
+  .banner{
+    position:sticky;
+    top:env(safe-area-inset-top, 0px);
+    z-index:100;
+    background:var(--banner);
+    box-shadow:0 2px 18px rgba(0,0,0,0.28);
+  }
+  .banner-inner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px 32px;
+    padding-block:12px;
+    padding-left:max(16px, 6vw, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, 6vw, env(safe-area-inset-right, 0px));
+  }
+  .brand{
+    display:block;
+    border:0; padding:0; background:none; cursor:pointer;
+    line-height:0;
+  }
+  .brand img{height:58px; width:auto; display:block;}
+
+  .menu{display:flex; flex-wrap:wrap; gap:8px 34px; font-size:0.8rem; letter-spacing:0.14em; text-transform:uppercase;}
+  .menu button{
+    background:none; border:0; border-bottom:1px solid transparent;
+    padding:4px 0; cursor:pointer;
+    color:var(--purple-700);
+    font-size:inherit; letter-spacing:inherit; text-transform:inherit;
+    font-weight:500;
+    transition:color .25s ease, border-color .25s ease;
+  }
+  .menu button:hover,
+  .menu button[aria-current="page"]{color:var(--purple-900); border-color:var(--gold);}
+
+  @media (max-width:640px){
+    .menu{gap:6px 20px; font-size:0.72rem;}
+    .brand img{height:46px;}
+  }
+
+  /* ---------- Views ---------- */
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .5s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion:reduce){
+    .view.active{animation:none;}
+    .slide{transition:none !important;}
+  }
+
+  .wrap{
+    padding-left:max(16px, 6vw, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, 6vw, env(safe-area-inset-right, 0px));
+  }
+
+  /* ---------- Hero slideshow ---------- */
+  .hero-slideshow{
+    position:relative;
+    min-height:min(480px, 78vw + 220px);
+    height:clamp(440px, 62vh, 600px);
+    overflow:hidden;
+  }
+  .slide{
+    position:absolute; inset:0;
+    opacity:0; visibility:hidden;
+    transition:opacity 1s ease;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    padding:40px max(16px, 8vw);
+  }
+  .slide.active{opacity:1; visibility:visible;}
+  .slide-1{background:linear-gradient(135deg, var(--purple-950) 0%, var(--purple-700) 100%);}
+  .slide-2{background:linear-gradient(135deg, var(--purple-900) 0%, var(--purple-800) 60%, var(--purple-600) 100%);}
+  .slide-3{background:linear-gradient(135deg, var(--purple-800) 0%, var(--purple-950) 100%);}
+  .slide-content{max-width:640px; min-width:0;}
+  .slide-content .script{font-size:1.7rem; display:block; margin-bottom:6px;}
+  .slide-content h1{font-size:clamp(1.9rem, 6vw, 2.9rem); color:var(--ivory); margin-bottom:16px;}
+  .slide-content p{color:var(--ivory-dim); margin-bottom:28px;}
+
+  .slide-arrow{
+    position:absolute; top:50%; transform:translateY(-50%);
+    background:rgba(243,238,230,0.12);
+    border:1px solid var(--gold-line-strong);
+    color:var(--ivory);
+    width:44px; height:44px; border-radius:50%;
+    font-size:1.4rem; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    z-index:5;
+    transition:background .25s ease;
+  }
+  .slide-arrow:hover{background:rgba(199,164,92,0.35);}
+  .slide-arrow.prev{left:max(12px, env(safe-area-inset-left, 0px));}
+  .slide-arrow.next{right:max(12px, env(safe-area-inset-right, 0px));}
+  @media (max-width:640px){
+    .slide-arrow{top:auto; bottom:14px; transform:none;}
+  }
+
+  .slide-dots{
+    position:absolute; bottom:22px; left:0; right:0;
+    display:flex; justify-content:center; gap:6px;
+    z-index:5;
+  }
+  .slide-dot{
+    width:24px; height:24px; padding:0; border:0; background:none; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .slide-dot::before{
+    content:""; width:9px; height:9px; border-radius:50%;
+    background:rgba(243,238,230,0.35);
+    transition:background .25s ease, transform .25s ease;
+  }
+  .slide-dot.active::before{background:var(--gold-soft); transform:scale(1.25);}
+
+  .btn-ghost{
+    display:inline-block;
+    padding:10px 26px;
+    border:1px solid var(--gold);
+    background:none;
+    color:var(--gold-soft);
+    font-size:0.75rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background .25s ease, color .25s ease;
+  }
+  .btn-ghost:hover{background:var(--gold); color:var(--purple-950);}
+
+  /* ---------- Mountain divider ---------- */
+  .mountain-divider{width:100%; display:block; line-height:0; background:var(--purple-950);}
+  .mountain-divider svg{width:100%; height:auto; display:block;}
+
+  /* ---------- Artists ---------- */
+  .section-label{
+    text-align:center; text-transform:uppercase;
+    letter-spacing:0.3em; font-size:0.75rem;
+    color:var(--stone-light); margin-bottom:14px;
+  }
+  .section-heading{text-align:center; font-size:2.4rem; margin-bottom:56px;}
+
+  .artists-wrap{background:var(--purple-900); padding-block:80px 100px;}
+  .artist-grid{
+    display:grid; grid-template-columns:repeat(2, minmax(0,1fr));
+    gap:40px; max-width:1000px; margin:0 auto;
+  }
+  @media (max-width:760px){ .artist-grid{grid-template-columns:minmax(0,1fr);} }
+
+  .artist-card{
+    background:var(--purple-800);
+    border:1px solid var(--gold-line);
+    padding:44px 36px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .3s ease, border-color .3s ease;
+  }
+  .artist-card:hover{transform:translateY(-6px); border-color:var(--gold);}
+  .artist-card:hover .btn-ghost{background:var(--gold); color:var(--purple-950);}
+  .artist-photo{
+    width:120px; height:120px; border-radius:50%;
+    margin:0 auto 22px;
+    background:var(--purple-700);
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    color:var(--stone-light);
+    font-family:var(--font-display);
+    font-size:0.85rem; letter-spacing:0.05em;
+    border:1px solid var(--gold-line-strong);
+  }
+  .artist-card h3{font-size:1.7rem; margin-bottom:8px; color:var(--ivory);}
+  .artist-genre{
+    font-size:0.72rem; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--gold-soft); margin-bottom:16px;
+  }
+  .artist-teaser{color:var(--ivory-dim); font-size:0.92rem; margin-bottom:24px;}
+
+  /* ---------- Footer ---------- */
+  footer{
+    padding-block:56px 48px;
+    text-align:center;
+    background:var(--purple-950);
+    border-top:1px solid var(--gold-line);
+  }
+  .foot-mark{font-family:var(--font-display); font-size:1.1rem; letter-spacing:0.1em; text-transform:uppercase;}
+  .foot-links{margin-top:16px; display:flex; flex-wrap:wrap; gap:10px 26px; justify-content:center; font-size:0.78rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--ivory-dim);}
+  .foot-links span{cursor:default;}
+  .foot-copy{margin-top:24px; font-size:0.75rem; color:var(--stone);}
+
+  /* ---------- Artist page ---------- */
+  .artist-hero{
+    display:flex; align-items:center; flex-wrap:wrap;
+    gap:40px 60px;
+    max-width:1100px; margin:0 auto;
+    padding-block:72px 64px;
+    padding-left:max(16px, 6vw, env(safe-area-inset-left, 0px));
+    padding-right:max(16px, 6vw, env(safe-area-inset-right, 0px));
+  }
+  .artist-hero-photo{
+    width:220px; height:220px; max-width:100%;
+    border-radius:50%;
+    background:var(--purple-800);
+    border:1px solid var(--gold-line-strong);
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    color:var(--stone-light);
+    font-family:var(--font-display); font-size:0.9rem;
+    flex-shrink:0;
+  }
+  .artist-hero-text{flex:1 1 260px; min-width:0;}
+  .artist-hero-text .artist-genre{margin-bottom:10px;}
+  .artist-hero-text h1{font-size:clamp(2.2rem, 7vw, 3.2rem); margin-bottom:14px;}
+  .artist-bio{color:var(--ivory-dim); max-width:520px;}
+
+  .music-wrap{background:var(--purple-900); padding-block:76px 90px;}
+  .music-inner{max-width:760px; margin:0 auto;}
+  .music-inner h2{font-size:1.9rem; margin-bottom:34px; text-align:center;}
+
+  .track{
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    align-items:center; gap:22px;
+    padding:20px 22px;
+    background:var(--purple-800);
+    border:1px solid rgba(199,164,92,0.14);
+    margin-bottom:14px;
+  }
+  @media (max-width:600px){
+    .track{grid-template-columns:auto minmax(0,1fr); row-gap:14px;}
+    .track audio{grid-column:1 / -1; max-width:100%; width:100%;}
+    .track .dl{grid-column:1 / -1; justify-self:start;}
+  }
+  .track-num{font-family:var(--font-display); color:var(--gold-soft); font-size:1.2rem; width:26px;}
+  .track-name{color:var(--ivory); min-width:0;}
+  .track-name span{display:block; font-size:0.75rem; color:var(--ivory-dim); margin-top:2px;}
+  audio{
+    height:34px; max-width:230px;
+    filter:invert(0.92) sepia(0.15) saturate(1.3) hue-rotate(220deg);
+  }
+  .dl{
+    background:none;
+    font-size:0.7rem; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--gold-soft);
+    border:1px solid var(--gold);
+    padding:8px 16px; white-space:nowrap; cursor:pointer;
+    transition:background .25s ease, color .25s ease;
+  }
+  .dl:hover{background:var(--gold); color:var(--purple-950);}
+
+  .placeholder-note{text-align:center; margin-top:28px; font-size:0.78rem; color:var(--stone); font-style:italic;}
+
+  .back-wrap{background:var(--purple-950); text-align:center; padding-block:44px 70px;}
+  .back-link{
+    background:none; border:0; cursor:pointer;
+    font-size:0.78rem; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--ivory-dim);
+  }
+  .back-link:hover{color:var(--gold-soft);}
+</style>
+</head>
+<body>
+<header class="banner">
+  <div class="banner-inner">
+    <button class="brand" type="button" data-go="home" aria-label="Patriarch Music home">
+      <img src="Patriarch_Music_Logo.png" alt="Patriarch Music">
+    </button>
+    <nav class="menu" aria-label="Main">
+      <button type="button" data-go="home">Home</button>
+      <button type="button" data-go="micah-vance">Micah Vance</button>
+      <button type="button" data-go="hollow-creek-trio">The Hollow Creek Trio</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ================= HOME ================= -->
+<main id="home" class="view active">
+
+  <section class="hero-slideshow" aria-roledescription="carousel" aria-label="Featured">
+
+    <div class="slide slide-1 active">
+      <div class="slide-content">
+        <span class="script">Music built on the Rock</span>
+        <h1>Welcome to Patriarch Music</h1>
+        <p>A gospel record label rooted in scripture and song, home to artists who write and perform with conviction.</p>
+        <button class="btn-ghost" type="button" data-go="micah-vance">Meet the Artists</button>
+      </div>
+    </div>
+
+    <div class="slide slide-2">
+      <div class="slide-content">
+        <span class="script">Now Introducing</span>
+        <h1>Micah Vance</h1>
+        <p>Acoustic gospel with a well-worn guitar and songs for the road and the porch alike.</p>
+        <button class="btn-ghost" type="button" data-go="micah-vance">Listen Now</button>
+      </div>
+    </div>
+
+    <div class="slide slide-3">
+      <div class="slide-content">
+        <span class="script">Now Introducing</span>
+        <h1>The Hollow Creek Trio</h1>
+        <p>Three-part harmony carrying old-time gospel tradition into the present day.</p>
+        <button class="btn-ghost" type="button" data-go="hollow-creek-trio">Listen Now</button>
+      </div>
+    </div>
+
+    <button class="slide-arrow prev" type="button" id="prev" aria-label="Previous slide">&#8249;</button>
+    <button class="slide-arrow next" type="button" id="next" aria-label="Next slide">&#8250;</button>
+
+    <div class="slide-dots">
+      <button class="slide-dot active" type="button" data-slide="0" aria-label="Slide 1"></button>
+      <button class="slide-dot" type="button" data-slide="1" aria-label="Slide 2"></button>
+      <button class="slide-dot" type="button" data-slide="2" aria-label="Slide 3"></button>
+    </div>
+
+  </section>
+
+  <div class="mountain-divider" aria-hidden="true">
+    <svg viewBox="0 0 1440 160" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="0,160 0,120 180,50 340,110 520,20 700,100 860,40 1020,115 1200,55 1440,120 1440,160" fill="#37234a"/>
+      <polygon points="0,160 0,140 220,90 400,130 600,70 820,135 1000,80 1180,140 1440,150 1440,160" fill="#241531"/>
+    </svg>
+  </div>
+
+  <section class="artists-wrap wrap">
+    <div class="section-label">The Roster</div>
+    <h2 class="section-heading">Our Artists</h2>
+    <div class="artist-grid">
+
+      <div class="artist-card" data-go="micah-vance" role="link" tabindex="0">
+        <div class="artist-photo">Photo<br>Placeholder</div>
+        <div class="artist-genre">Solo &middot; Acoustic Gospel</div>
+        <h3>Micah Vance</h3>
+        <p class="artist-teaser">Weathered vocals and a well-worn guitar, singing hymns for the road and the porch alike.</p>
+        <span class="btn-ghost">View Artist</span>
+      </div>
+
+      <div class="artist-card" data-go="hollow-creek-trio" role="link" tabindex="0">
+        <div class="artist-photo">Photo<br>Placeholder</div>
+        <div class="artist-genre">Trio &middot; Southern Gospel Harmony</div>
+        <h3>The Hollow Creek Trio</h3>
+        <p class="artist-teaser">Three-part harmony steeped in tradition, carrying old-time gospel into the present.</p>
+        <span class="btn-ghost">View Artist</span>
+      </div>
+
+    </div>
+  </section>
+
+  <footer class="wrap">
+    <div class="foot-mark">Patriarch Music</div>
+    <div class="foot-links">
+      <span>Instagram</span>
+      <span>YouTube</span>
+      <span>Contact</span>
+    </div>
+    <div class="foot-copy">&copy; 2026 Patriarch Music. All rights reserved.</div>
+  </footer>
+
+</main>
+
+<!-- ================= ARTIST 1 ================= -->
+<main id="micah-vance" class="view">
+
+  <section class="artist-hero">
+    <div class="artist-hero-photo">Photo<br>Placeholder</div>
+    <div class="artist-hero-text">
+      <div class="artist-genre">Solo &middot; Acoustic Gospel</div>
+      <h1>Micah Vance</h1>
+      <p class="artist-bio">Raised in a small church at the foot of the Blue Ridge, Micah Vance writes songs the way his grandfather preached: plainly, and straight from the heart. His acoustic gospel sound draws on old hymnals and new hardship in equal measure. <em>(Placeholder bio. Replace with the artist's real story.)</em></p>
+    </div>
+  </section>
+
+  <section class="music-wrap wrap">
+    <div class="music-inner">
+      <h2>Music</h2>
+
+      <div class="track">
+        <div class="track-num">01</div>
+        <div class="track-name">Steady Hand<span>Single &middot; 2026</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <div class="track">
+        <div class="track-num">02</div>
+        <div class="track-name">Carry Me Home<span>Single &middot; 2026</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <div class="track">
+        <div class="track-num">03</div>
+        <div class="track-name">Old Hymnal<span>Single &middot; 2025</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <p class="placeholder-note">Demo only. Players and downloads switch on once real audio files are connected.</p>
+    </div>
+  </section>
+
+  <div class="back-wrap"><button class="back-link" type="button" data-go="home">&larr; Back to All Artists</button></div>
+</main>
+
+<!-- ================= ARTIST 2 ================= -->
+<main id="hollow-creek-trio" class="view">
+
+  <section class="artist-hero">
+    <div class="artist-hero-photo">Photo<br>Placeholder</div>
+    <div class="artist-hero-text">
+      <div class="artist-genre">Trio &middot; Southern Gospel Harmony</div>
+      <h1>The Hollow Creek Trio</h1>
+      <p class="artist-bio">Three voices, one family, and a shared love for the old songs. The Hollow Creek Trio brings tight, traditional harmony to gospel standards and original hymns written for the modern congregation. <em>(Placeholder bio. Replace with the artist's real story.)</em></p>
+    </div>
+  </section>
+
+  <section class="music-wrap wrap">
+    <div class="music-inner">
+      <h2>Music</h2>
+
+      <div class="track">
+        <div class="track-num">01</div>
+        <div class="track-name">Gather at the River<span>Single &middot; 2026</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <div class="track">
+        <div class="track-num">02</div>
+        <div class="track-name">Three Part Grace<span>Single &middot; 2025</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <div class="track">
+        <div class="track-num">03</div>
+        <div class="track-name">Higher Ground<span>Single &middot; 2025</span></div>
+        <audio controls preload="none"></audio>
+        <button class="dl" type="button">Download</button>
+      </div>
+
+      <p class="placeholder-note">Demo only. Players and downloads switch on once real audio files are connected.</p>
+    </div>
+  </section>
+
+  <div class="back-wrap"><button class="back-link" type="button" data-go="home">&larr; Back to All Artists</button></div>
+</main>
+
+<script>
+(function(){
+  var views = ['home', 'micah-vance', 'hollow-creek-trio'];
+
+  function show(id, fromHash){
+    if (views.indexOf(id) === -1) id = 'home';
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.toggle('active', v.id === id); });
+    document.querySelectorAll('.menu button').forEach(function(b){
+      if (b.getAttribute('data-go') === id) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    if (!fromHash) {
+      try { location.hash = id === 'home' ? '' : id; } catch (e) {}
+    }
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('[data-go]');
+    if (t) show(t.getAttribute('data-go'));
+  });
+  document.addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.artist-card')) {
+      e.preventDefault();
+      show(e.target.getAttribute('data-go'));
+    }
+  });
+  window.addEventListener('hashchange', function(){
+    show(location.hash.replace('#', '') || 'home', true);
+  });
+  show(location.hash.replace('#', '') || 'home', true);
+
+  /* Hero slideshow */
+  var slides = document.querySelectorAll('.hero-slideshow .slide');
+  var dots = document.querySelectorAll('.slide-dot');
+  var current = 0, timer;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function go(i){
+    slides[current].classList.remove('active');
+    dots[current].classList.remove('active');
+    current = (i + slides.length) % slides.length;
+    slides[current].classList.add('active');
+    dots[current].classList.add('active');
+    restart();
+  }
+  function restart(){
+    clearInterval(timer);
+    if (!reduce) timer = setInterval(function(){ go(current + 1); }, 6000);
+  }
+  document.getElementById('prev').addEventListener('click', function(){ go(current - 1); });
+  document.getElementById('next').addEventListener('click', function(){ go(current + 1); });
+  dots.forEach(function(d){
+    d.addEventListener('click', function(){ go(parseInt(d.getAttribute('data-slide'), 10)); });
+  });
+  restart();
+})();
+</script>
+</body>
+</html>
